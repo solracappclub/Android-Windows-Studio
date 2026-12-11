@@ -1,6 +1,7 @@
 package com.solrac.windows.studio
 
 import android.os.Bundle
+import com.chaquo.python.Python
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -17,6 +18,9 @@ import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -62,6 +66,9 @@ fun AndroidWindowsStudioApp(repository: ProjectRepository) {
     var newProjectName by remember { mutableStateOf("") }
     var newProjectLanguage by remember { mutableStateOf("Python") }
     var savedMessage by remember { mutableStateOf("Cambios pendientes") }
+    var consoleOutput by remember { mutableStateOf("La consola está lista. Ejecuta tu archivo Python para ver el resultado.") }
+    var isRunningCode by remember { mutableStateOf(false) }
+    val consoleScope = rememberCoroutineScope()
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         if (uri != null) {
             repository.saveFile(currentProject, selectedFileName, code)
@@ -206,15 +213,48 @@ fun AndroidWindowsStudioApp(repository: ProjectRepository) {
                         Text("Tus proyectos y archivos se guardan en el almacenamiento privado de la app. La ejecución y compilación EXE se añadirán después.", color = Muted, fontSize = 12.sp)
                     }
                     "Consola" -> {
-                        Text("CONSOLA", color = Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text("CONSOLA DE EJECUCIÓN", color = Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text("Archivo: $selectedFileName · Lenguaje: ${currentProject.language}", color = Muted, fontSize = 12.sp)
+                        Button(
+                            onClick = {
+                                if (currentProject.language != "Python") {
+                                    consoleOutput = "La ejecución local está disponible primero para Python. ${currentProject.language} se conectará en una etapa posterior."
+                                } else if (code.length > 100_000) {
+                                    consoleOutput = "El archivo supera el límite de 100 KB para esta primera versión del ejecutor."
+                                } else {
+                                    repository.saveFile(currentProject, selectedFileName, code)
+                                    isRunningCode = true
+                                    consoleOutput = "Ejecutando $selectedFileName..."
+                                    consoleScope.launch {
+                                        val result = withContext(Dispatchers.IO) {
+                                            try {
+                                                Python.getInstance().getModule("runner").callAttr("run_code", code).toString()
+                                            } catch (error: Exception) {
+                                                "No se pudo iniciar Python: ${error.message ?: error.javaClass.simpleName}"
+                                            }
+                                        }
+                                        consoleOutput = result
+                                        isRunningCode = false
+                                    }
+                                }
+                            },
+                            enabled = !isRunningCode,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = AppBg)
+                        ) {
+                            if (isRunningCode) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                            else Icon(Icons.Default.Terminal, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(if (isRunningCode) "Ejecutando..." else "Ejecutar archivo")
+                        }
                         Card(colors = CardDefaults.cardColors(containerColor = Color.Black), shape = RoundedCornerShape(14.dp)) {
                             Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                                Text("Android Windows Studio · Terminal", color = Accent, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
-                                Spacer(Modifier.height(12.dp))
-                                Text("El archivo ${currentProject.fileName} está guardado en el proyecto.", color = Color(0xFFD8E4FF), fontFamily = FontFamily.Monospace, fontSize = 13.sp)
-                                Text("\n> La ejecución de código todavía no está conectada.", color = Muted, fontFamily = FontFamily.Monospace, fontSize = 13.sp)
+                                Text("SALIDA", color = Accent, fontFamily = FontFamily.Monospace, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Spacer(Modifier.height(10.dp))
+                                Text(consoleOutput, color = Color(0xFFD8E4FF), fontFamily = FontFamily.Monospace, fontSize = 12.sp)
                             }
                         }
+                        Text("Aviso: ejecuta únicamente código que conozcas. Esta primera versión no aísla los programas ni admite input() interactivo; evita bucles infinitos y operaciones que consuman muchos recursos.", color = Muted, fontSize = 11.sp)
                     }
                     else -> {
                         Text("COMPILACIÓN PARA WINDOWS", color = Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -229,7 +269,7 @@ fun AndroidWindowsStudioApp(repository: ProjectRepository) {
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                Text("VERSIÓN 0.7.0 · EXPLORADOR DE CARPETAS", color = Muted, fontSize = 10.sp)
+                Text("VERSIÓN 0.8.0 · EJECUCIÓN PYTHON", color = Muted, fontSize = 10.sp)
             }
         }
 
