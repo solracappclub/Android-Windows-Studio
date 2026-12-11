@@ -6,6 +6,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
 data class StudioProject(
@@ -84,6 +85,51 @@ class ProjectRepository(context: Context) {
             true
         } catch (_: Exception) {
             false
+        }
+    }
+
+
+    fun importProject(uri: Uri): StudioProject? {
+        return try {
+            val entries = mutableMapOf<String, ByteArray>()
+            var totalBytes = 0
+            appContext.contentResolver.openInputStream(uri)?.use { input ->
+                ZipInputStream(input).use { zip ->
+                    var entry = zip.nextEntry
+                    while (entry != null) {
+                        val entryName = entry.name
+                        if (!entry.isDirectory && !entryName.contains("/") && !entryName.contains("\\\\") &&
+                            (entryName == "project.json" || entryName.matches(Regex("[A-Za-z0-9_.-]{1,80}")))) {
+                            val bytes = zip.readBytes()
+                            totalBytes += bytes.size
+                            if (bytes.size > 2 * 1024 * 1024 || totalBytes > 5 * 1024 * 1024) return null
+                            entries[entryName] = bytes
+                        }
+                        zip.closeEntry()
+                        entry = zip.nextEntry
+                    }
+                }
+            } ?: return null
+
+            val manifestBytes = entries["project.json"] ?: return null
+            val manifest = JSONObject(String(manifestBytes, Charsets.UTF_8))
+            val name = manifest.optString("name", "Proyecto importado").take(80)
+            val language = manifest.optString("language", "Python")
+            if (language !in listOf("Python", "C++", "C#", "Java")) return null
+            val mainFile = manifest.optString("mainFile")
+            val expectedFile = when (language) {
+                "C++" -> "main.cpp"
+                "C#" -> "Program.cs"
+                "Java" -> "Main.java"
+                else -> "main.py"
+            }
+            if (mainFile != expectedFile) return null
+            val source = entries[mainFile] ?: return null
+            val project = createProject(name, language)
+            File(File(root, project.id), project.fileName).writeBytes(source)
+            project
+        } catch (_: Exception) {
+            null
         }
     }
 
