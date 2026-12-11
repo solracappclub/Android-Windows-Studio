@@ -60,6 +60,20 @@ fun AndroidWindowsStudioApp(repository: ProjectRepository) {
             savedMessage = if (exported) "Proyecto exportado correctamente" else "No se pudo exportar el proyecto"
         }
     }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val imported = repository.importProject(uri)
+            if (imported != null) {
+                repository.saveCode(currentProject, code)
+                projects = repository.listProjects()
+                currentProject = imported
+                code = repository.readCode(imported)
+                savedMessage = "Proyecto importado correctamente"
+            } else {
+                savedMessage = "ZIP inválido o incompatible"
+            }
+        }
+    }
 
     MaterialTheme(
         colorScheme = darkColorScheme(
@@ -204,7 +218,7 @@ fun AndroidWindowsStudioApp(repository: ProjectRepository) {
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                Text("VERSIÓN 0.2.0 · GESTOR LOCAL DE PROYECTOS", color = Muted, fontSize = 10.sp)
+                Text("VERSIÓN 0.4.0 · PROYECTOS IMPORTABLES Y EXPORTABLES", color = Muted, fontSize = 10.sp)
             }
         }
 
@@ -214,6 +228,10 @@ fun AndroidWindowsStudioApp(repository: ProjectRepository) {
                 title = { Text("Mis proyectos") },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = { showProjects = false; importLauncher.launch(arrayOf("application/zip", "application/octet-stream")) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Importar proyecto ZIP", color = Accent) }
                         projects.forEach { project ->
                             OutlinedButton(
                                 onClick = {
