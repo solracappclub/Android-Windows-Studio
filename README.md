@@ -4,7 +4,7 @@ Aplicación Android nativa para crear y editar proyectos de software orientados 
 
 - **Paquete:** `com.solrac.windows.studio`
 - **Tecnología:** Kotlin, Jetpack Compose y Gradle.
-- **Versión de desarrollo:** 0.4.0
+- **Versión de desarrollo:** 0.5.0
 
 ## Objetivo
 
@@ -15,7 +15,9 @@ Permitir crear proyectos de consola y aplicaciones con interfaz gráfica para Wi
 - Interfaz Android nativa con secciones Editor, Consola y Windows.
 - Gestor local para crear y abrir proyectos.
 - Plantillas iniciales para Python, C++, C# y Java.
-- Edición de código y guardado manual del archivo del proyecto.
+- Edición de código y guardado manual de archivos del proyecto.
+- Gestor de archivos de nivel raíz: crear, abrir y eliminar archivos adicionales.
+- Importación y exportación ZIP de proyectos con varios archivos, conservando compatibilidad con ZIP antiguos de un solo archivo.
 - Exportación e importación de proyectos ZIP mediante el selector de Android.
 - Flujo de GitHub Actions para compilar el APK de depuración y publicarlo como artefacto.
 - Almacenamiento privado de la app, sin solicitar permisos generales de archivos.
@@ -27,7 +29,8 @@ Los proyectos se guardan dentro del directorio privado de la aplicación, en `fi
 ## Pendiente
 
 - Ejecutar el flujo de compilación Android y validar el APK generado.
-- Añadir soporte para proyectos con varios archivos y carpetas.
+- Añadir soporte para carpetas y subcarpetas dentro de los proyectos.
+- Añadir renombrado de archivos y una vista de árbol de archivos.
 - Conectar motores de ejecución para los lenguajes soportados.
 - Implementar compilación Windows remota y descarga del archivo `.exe`.
 
