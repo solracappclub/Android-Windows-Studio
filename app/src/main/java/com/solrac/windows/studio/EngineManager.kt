@@ -51,7 +51,7 @@ fun EngineManagerPanel() {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text("ADMINISTRADOR DE MOTORES", color = Color(0xFF62D6C7), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-            Text("Instala herramientas por separado y conserva los motores locales para trabajar sin conexión.", color = Color(0xFF9AA8C2), fontSize = 12.sp)
+            Text("El instalador seguro ya prepara descargas HTTPS, verifica SHA-256 y extrae paquetes en el almacenamiento privado. Los paquetes oficiales todavía no están publicados.", color = Color(0xFF9AA8C2), fontSize = 12.sp)
             engines.forEachIndexed { index, engine ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -74,7 +74,7 @@ fun EngineManagerPanel() {
                 }
             }
             Text(
-                "Nota: este catálogo es la base visual. La descarga e instalación de motores aún no está habilitada; primero debemos elegir paquetes compatibles, revisar licencias y verificar su integridad.",
+                "Nota: la infraestructura de instalación está preparada, pero aún no hay paquetes habilitados. Antes de ofrecer un motor debemos validar compatibilidad con Android, licencia, URL oficial y hash SHA-256.",
                 color = Color(0xFF9AA8C2),
                 fontSize = 11.sp
             )
