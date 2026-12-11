@@ -260,18 +260,16 @@ fun AndroidWindowsStudioApp(repository: ProjectRepository) {
                     else -> {
                         Text("ENTORNO HÍBRIDO", color = Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         EngineManagerPanel()
-                        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
-                            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Icon(Icons.Default.Computer, contentDescription = null, tint = Accent, modifier = Modifier.size(36.dp))
-                                Text("Crear aplicaciones .EXE", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                                Text("La compilación para Windows utilizará un entorno remoto. Podrás preparar proyectos sin conexión y enviar la compilación cuando recuperes Internet.", color = Muted, fontSize = 13.sp)
-                                Text("Estado: pendiente de conexión remota", color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                            }
-                        }
+                        WindowsBuildPanel(
+                            repository = repository,
+                            project = currentProject,
+                            activeFileName = selectedFileName,
+                            activeCode = code
+                        )
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                Text("VERSIÓN 0.10.2 · BASE HÍBRIDA", color = Muted, fontSize = 10.sp)
+                Text("VERSIÓN 0.11.0 · COLA DE COMPILACIÓN WINDOWS", color = Muted, fontSize = 10.sp)
             }
         }
 
