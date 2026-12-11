@@ -344,9 +344,11 @@ fun AndroidWindowsStudioApp(repository: ProjectRepository) {
                 },
                 confirmButton = {
                     TextButton(onClick = {
+                        if (selectedFileName == renameOldName) {
+                            repository.saveFile(currentProject, selectedFileName, code)
+                        }
                         if (repository.renameFile(currentProject, renameOldName, renameNewName.trim())) {
                             if (selectedFileName == renameOldName) {
-                                repository.saveFile(currentProject, selectedFileName, code)
                                 selectedFileName = renameNewName.trim()
                                 code = repository.readFile(currentProject, selectedFileName)
                             }
