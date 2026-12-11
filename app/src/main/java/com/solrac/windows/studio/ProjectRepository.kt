@@ -65,21 +65,31 @@ class ProjectRepository(context: Context) {
         File(folder, project.fileName).writeText(code)
     }
 
-    fun exportProject(uri: Uri, project: StudioProject, currentCode: String): Boolean {
+    fun exportProject(uri: Uri, project: StudioProject, currentFileName: String, currentCode: String): Boolean {
         return try {
+            val fileNames = listFiles(project)
+            if (fileNames.isEmpty() || fileNames.size > 100) return false
             appContext.contentResolver.openOutputStream(uri)?.use { output ->
                 ZipOutputStream(output).use { zip ->
                     val manifest = JSONObject().apply {
                         put("name", project.name)
                         put("language", project.language)
                         put("mainFile", project.fileName)
+                        put("files", JSONArray(fileNames))
                     }
                     zip.putNextEntry(ZipEntry("project.json"))
                     zip.write(manifest.toString(2).toByteArray(Charsets.UTF_8))
                     zip.closeEntry()
-                    zip.putNextEntry(ZipEntry(project.fileName))
-                    zip.write(currentCode.toByteArray(Charsets.UTF_8))
-                    zip.closeEntry()
+                    var totalBytes = 0
+                    fileNames.forEach { fileName ->
+                        val content = if (fileName == currentFileName) currentCode else readFile(project, fileName)
+                        val bytes = content.toByteArray(Charsets.UTF_8)
+                        totalBytes += bytes.size
+                        if (bytes.size > 2 * 1024 * 1024 || totalBytes > 5 * 1024 * 1024) throw IllegalStateException("Project too large")
+                        zip.putNextEntry(ZipEntry(fileName))
+                        zip.write(bytes)
+                        zip.closeEntry()
+                    }
                 }
             } ?: return false
             true
@@ -87,7 +97,6 @@ class ProjectRepository(context: Context) {
             false
         }
     }
-
 
     fun importProject(uri: Uri): StudioProject? {
         return try {
@@ -126,7 +135,17 @@ class ProjectRepository(context: Context) {
             if (mainFile != expectedFile) return null
             val source = entries[mainFile] ?: return null
             val project = createProject(name, language)
-            File(File(root, project.id), project.fileName).writeBytes(source)
+            val declaredFiles = manifest.optJSONArray("files")
+            val filesToImport = if (declaredFiles != null) {
+                (0 until declaredFiles.length()).mapNotNull { declaredFiles.optString(it).takeIf { fileName -> isSafeFileName(fileName) && fileName != "project.json" } }
+            } else {
+                listOf(mainFile)
+            }
+            if (filesToImport.size > 100 || mainFile !in filesToImport) return null
+            filesToImport.distinct().forEach { fileName ->
+                val bytes = entries[fileName] ?: return null
+                if (!saveFile(project, fileName, String(bytes, Charsets.UTF_8))) return null
+            }
             project
         } catch (_: Exception) {
             null
