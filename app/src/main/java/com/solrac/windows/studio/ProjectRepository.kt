@@ -290,7 +290,7 @@ class ProjectRepository(context: Context) {
     private fun templateFor(language: String): String = when (language) {
         "C++" -> "#include <iostream>\n\nint main() {\n    std::cout << \"Hola Windows!\" << std::endl;\n    return 0;\n}"
         "C#" -> "using System;\n\nclass Program {\n    static void Main() {\n        Console.WriteLine(\"Hola Windows!\");\n    }\n}"
-        "Java" -> "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Hola Windows!\");\n    }\n}"
+        "Java" -> "// Script Java compatible con BeanShell (sin class ni main)\nSystem.out.println(\"Hola Windows!\");"
         else -> "print(\"Hola Windows!\")\n"
     }
 }
