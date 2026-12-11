@@ -108,8 +108,7 @@ class ProjectRepository(context: Context) {
                     var entry = zip.nextEntry
                     while (entry != null) {
                         val entryName = entry.name
-                        if (!entry.isDirectory && !entryName.contains("/") && !entryName.contains("\\") &&
-                            (entryName == "project.json" || entryName.matches(Regex("[A-Za-z0-9_.-]{1,80}")))) {
+                        if (!entry.isDirectory && (entryName == "project.json" || isSafeRelativePath(entryName))) {
                             val buffer = ByteArray(8192)
                             val output = ByteArrayOutputStream()
                             var entryBytes = 0
@@ -146,7 +145,7 @@ class ProjectRepository(context: Context) {
             val project = createProject(name, language)
             val declaredFiles = manifest.optJSONArray("files")
             val filesToImport = if (declaredFiles != null) {
-                (0 until declaredFiles.length()).mapNotNull { declaredFiles.optString(it).takeIf { fileName -> isSafeFileName(fileName) && fileName != "project.json" } }
+                (0 until declaredFiles.length()).mapNotNull { declaredFiles.optString(it).takeIf { fileName -> isSafeRelativePath(fileName) && fileName != "project.json" } }
             } else {
                 listOf(mainFile)
             }
@@ -161,14 +160,22 @@ class ProjectRepository(context: Context) {
         }
     }
 
-    // Gestor de archivos de nivel raíz. Los nombres se validan antes de tocar el disco.
+    // Devuelve rutas relativas de todos los archivos del proyecto, incluidas subcarpetas.
     fun listFiles(project: StudioProject): List<String> {
         val folder = projectFolder(project) ?: return emptyList()
-        return folder.listFiles()
-            ?.filter { it.isFile && isSafeFileName(it.name) && it.name != "project.json" }
-            ?.map { it.name }
-            ?.sortedWith(compareBy<String> { it != project.fileName }.thenBy { it.lowercase() })
-            ?: emptyList()
+        return folder.walkTopDown()
+            .filter { it.isFile && it != File(folder, "project.json") }
+            .mapNotNull { file ->
+                val relative = file.relativeTo(folder).invariantSeparatorsPath
+                relative.takeIf { isSafeRelativePath(it) }
+            }
+            .sortedWith(compareBy<String> { it != project.fileName }.thenBy { it.lowercase() })
+            .toList()
+    }
+
+    fun createFolder(project: StudioProject, relativePath: String): Boolean {
+        val folder = projectDirectory(project, relativePath) ?: return false
+        return try { !folder.exists() && folder.mkdirs() } catch (_: Exception) { false }
     }
 
     fun readFile(project: StudioProject, fileName: String): String {
@@ -217,15 +224,27 @@ class ProjectRepository(context: Context) {
         return if (folder.parentFile == root.canonicalFile) folder else null
     }
 
-    private fun projectFile(project: StudioProject, fileName: String): File? {
-        if (!isSafeFileName(fileName)) return null
+    private fun projectDirectory(project: StudioProject, relativePath: String): File? {
+        if (!isSafeRelativePath(relativePath)) return null
         val folder = projectFolder(project) ?: return null
-        val file = File(folder, fileName).canonicalFile
-        return if (file.parentFile == folder.canonicalFile) file else null
+        val target = File(folder, relativePath).canonicalFile
+        val rootPath = folder.canonicalPath + File.separator
+        return if (target.canonicalPath.startsWith(rootPath)) target else null
     }
 
-    private fun isSafeFileName(name: String): Boolean =
-        name.matches(Regex("[A-Za-z0-9_.-]{1,80}")) && name != "." && name != ".."
+    private fun projectFile(project: StudioProject, fileName: String): File? {
+        if (!isSafeRelativePath(fileName)) return null
+        val target = projectDirectory(project, fileName) ?: return null
+        return if (target.parentFile?.isDirectory != false) target else null
+    }
+
+    private fun isSafeRelativePath(path: String): Boolean {
+        if (path.isBlank() || path.length > 240 || path.startsWith("/") || path.contains("\\\\") || path.contains(":")) return false
+        val parts = path.split("/")
+        return parts.size <= 8 && parts.all { part ->
+            part.matches(Regex("[A-Za-z0-9_.-]{1,80}")) && part != "." && part != ".."
+        }
+    }
 
     private fun saveIndex(projects: List<StudioProject>) {
         val array = JSONArray()
