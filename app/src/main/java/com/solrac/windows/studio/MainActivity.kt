@@ -257,19 +257,20 @@ fun AndroidWindowsStudioApp(repository: ProjectRepository) {
                         Text("Aviso: ejecuta únicamente código que conozcas. Esta primera versión no aísla los programas ni admite input() interactivo; evita bucles infinitos y operaciones que consuman muchos recursos.", color = Muted, fontSize = 11.sp)
                     }
                     else -> {
-                        Text("COMPILACIÓN PARA WINDOWS", color = Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text("ENTORNO HÍBRIDO", color = Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        EngineManagerPanel()
                         Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
                             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Icon(Icons.Default.Computer, contentDescription = null, tint = Accent, modifier = Modifier.size(36.dp))
                                 Text("Crear aplicaciones .EXE", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                                Text("La compilación para Windows se conectará a un entorno Windows remoto. Este módulo todavía está en desarrollo.", color = Muted, fontSize = 13.sp)
-                                Text("Estado: planificación", color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                Text("La compilación para Windows utilizará un entorno remoto. Podrás preparar proyectos sin conexión y enviar la compilación cuando recuperes Internet.", color = Muted, fontSize = 13.sp)
+                                Text("Estado: pendiente de conexión remota", color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                             }
                         }
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                Text("VERSIÓN 0.8.0 · EJECUCIÓN PYTHON", color = Muted, fontSize = 10.sp)
+                Text("VERSIÓN 0.9.0 · BASE HÍBRIDA", color = Muted, fontSize = 10.sp)
             }
         }
 
