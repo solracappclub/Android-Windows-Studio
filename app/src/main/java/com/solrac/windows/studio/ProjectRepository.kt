@@ -1,9 +1,12 @@
 package com.solrac.windows.studio
 
 import android.content.Context
+import android.net.Uri
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 data class StudioProject(
     val id: String,
@@ -13,6 +16,7 @@ data class StudioProject(
 )
 
 class ProjectRepository(context: Context) {
+    private val appContext = context.applicationContext
     private val root = File(context.filesDir, "studio_projects").apply { mkdirs() }
     private val indexFile = File(root, "projects.json")
 
@@ -58,6 +62,29 @@ class ProjectRepository(context: Context) {
     fun saveCode(project: StudioProject, code: String) {
         val folder = File(root, project.id).apply { mkdirs() }
         File(folder, project.fileName).writeText(code)
+    }
+
+    fun exportProject(uri: Uri, project: StudioProject, currentCode: String): Boolean {
+        return try {
+            appContext.contentResolver.openOutputStream(uri)?.use { output ->
+                ZipOutputStream(output).use { zip ->
+                    val manifest = JSONObject().apply {
+                        put("name", project.name)
+                        put("language", project.language)
+                        put("mainFile", project.fileName)
+                    }
+                    zip.putNextEntry(ZipEntry("project.json"))
+                    zip.write(manifest.toString(2).toByteArray(Charsets.UTF_8))
+                    zip.closeEntry()
+                    zip.putNextEntry(ZipEntry(project.fileName))
+                    zip.write(currentCode.toByteArray(Charsets.UTF_8))
+                    zip.closeEntry()
+                }
+            } ?: return false
+            true
+        } catch (_: Exception) {
+            false
+        }
     }
 
     private fun saveIndex(projects: List<StudioProject>) {
