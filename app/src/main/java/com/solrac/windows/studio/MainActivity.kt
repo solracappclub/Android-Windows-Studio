@@ -66,7 +66,7 @@ fun AndroidWindowsStudioApp(repository: ProjectRepository) {
     var newProjectName by remember { mutableStateOf("") }
     var newProjectLanguage by remember { mutableStateOf("Python") }
     var savedMessage by remember { mutableStateOf("Cambios pendientes") }
-    var consoleOutput by remember { mutableStateOf("La consola está lista. Ejecuta tu archivo Python para ver el resultado.") }
+    var consoleOutput by remember { mutableStateOf("La consola está lista. Ejecuta un archivo Python o un script Java compatible.") }
     var isRunningCode by remember { mutableStateOf(false) }
     val consoleScope = rememberCoroutineScope()
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
@@ -210,14 +210,14 @@ fun AndroidWindowsStudioApp(repository: ProjectRepository) {
                             modifier = Modifier.fillMaxWidth(),
                             colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = AppBg)
                         ) { Icon(Icons.Default.Terminal, contentDescription = null); Spacer(Modifier.width(8.dp)); Text("Guardar y ver consola", fontWeight = FontWeight.Bold) }
-                        Text("Tus proyectos y archivos se guardan en el almacenamiento privado de la app. La consola ya puede ejecutar Python; los demás lenguajes y la compilación EXE llegarán después.", color = Muted, fontSize = 12.sp)
+                        Text("Tus proyectos y archivos se guardan en el almacenamiento privado de la app. La consola puede ejecutar Python y scripts Java compatibles; C++, C# y la compilación EXE llegarán después.", color = Muted, fontSize = 12.sp)
                     }
                     "Consola" -> {
                         Text("CONSOLA DE EJECUCIÓN", color = Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         Text("Archivo: $selectedFileName · Lenguaje: ${currentProject.language}", color = Muted, fontSize = 12.sp)
                         Button(
                             onClick = {
-                                if (currentProject.language != "Python") {
+                                if (currentProject.language !in listOf("Python", "Java")) {
                                     consoleOutput = "La ejecución local está disponible primero para Python. ${currentProject.language} se conectará en una etapa posterior."
                                 } else if (code.length > 100_000) {
                                     consoleOutput = "El archivo supera el límite de 100 KB para esta primera versión del ejecutor."
@@ -228,9 +228,10 @@ fun AndroidWindowsStudioApp(repository: ProjectRepository) {
                                     consoleScope.launch {
                                         val result = withContext(Dispatchers.IO) {
                                             try {
-                                                Python.getInstance().getModule("runner").callAttr("run_code", code).toString()
+                                                if (currentProject.language == "Java") JavaRunner.run(code)
+                                                else Python.getInstance().getModule("runner").callAttr("run_code", code).toString()
                                             } catch (error: Exception) {
-                                                "No se pudo iniciar Python: ${error.message ?: error.javaClass.simpleName}"
+                                                "No se pudo iniciar el motor: ${error.message ?: error.javaClass.simpleName}"
                                             }
                                         }
                                         consoleOutput = result
@@ -270,7 +271,7 @@ fun AndroidWindowsStudioApp(repository: ProjectRepository) {
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                Text("VERSIÓN 0.9.0 · BASE HÍBRIDA", color = Muted, fontSize = 10.sp)
+                Text("VERSIÓN 0.10.2 · BASE HÍBRIDA", color = Muted, fontSize = 10.sp)
             }
         }
 
