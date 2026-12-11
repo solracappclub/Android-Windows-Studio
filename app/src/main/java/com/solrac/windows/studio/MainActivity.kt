@@ -2,6 +2,8 @@ package com.solrac.windows.studio
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -39,6 +41,12 @@ class MainActivity : ComponentActivity() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AndroidWindowsStudioApp(repository: ProjectRepository) {
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        if (uri != null) {
+            val exported = repository.exportProject(uri, currentProject, code)
+            savedMessage = if (exported) "Proyecto exportado correctamente" else "No se pudo exportar el proyecto"
+        }
+    }
     var selectedTab by remember { mutableStateOf("Editor") }
     var projects by remember { mutableStateOf(repository.listProjects()) }
     if (projects.isEmpty()) {
@@ -120,6 +128,9 @@ fun AndroidWindowsStudioApp(repository: ProjectRepository) {
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(savedMessage, color = Muted, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                            TextButton(onClick = { exportLauncher.launch("${currentProject.name}.zip") }) {
+                                Text("Exportar ZIP", color = Accent, fontSize = 12.sp)
+                            }
                             Button(
                                 onClick = {
                                     repository.saveCode(currentProject, code)
