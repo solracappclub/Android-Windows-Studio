@@ -42,6 +42,9 @@ class WindowsBuildQueue(context: Context, private val repository: ProjectReposit
         if (project.fileName !in files) {
             return QueueResult(null, "No se encontró el archivo principal del proyecto.")
         }
+        if ("aws-build.json" in files) {
+            return QueueResult(null, "El archivo aws-build.json está reservado para los metadatos de compilación; cambia su nombre e inténtalo de nuevo.")
+        }
 
         val id = UUID.randomUUID().toString()
         val jobFolder = File(root, id).apply { mkdirs() }
@@ -116,7 +119,8 @@ class WindowsBuildQueue(context: Context, private val repository: ProjectReposit
                 )
             }.filter { job ->
                 job.id.matches(Regex("[A-Fa-f0-9-]{36}")) &&
-                    File(File(root, job.id), job.archiveName).isFile
+                    job.archiveName == "source.zip" &&
+                    File(File(root, job.id), "source.zip").isFile
             }.sortedByDescending { it.createdAt }
         } catch (_: Exception) {
             emptyList()
