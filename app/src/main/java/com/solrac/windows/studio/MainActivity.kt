@@ -3,7 +3,6 @@ package com.solrac.windows.studio
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -11,6 +10,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Computer
+import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -30,20 +31,27 @@ private val Muted = Color(0xFF9AA8C2)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { AndroidWindowsStudioApp() }
+        val repository = ProjectRepository(applicationContext)
+        setContent { AndroidWindowsStudioApp(repository) }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AndroidWindowsStudioApp() {
+fun AndroidWindowsStudioApp(repository: ProjectRepository) {
     var selectedTab by remember { mutableStateOf("Editor") }
-    var code by remember {
-        mutableStateOf("""print("Hola desde Android Windows Studio")
-
-# Tu código para Windows comienza aquí""")
+    var projects by remember { mutableStateOf(repository.listProjects()) }
+    if (projects.isEmpty()) {
+        val starter = repository.createProject("Mi primer proyecto", "Python")
+        projects = listOf(starter)
     }
-    var projectName by remember { mutableStateOf("Mi primer proyecto") }
+    var currentProject by remember { mutableStateOf(projects.first()) }
+    var code by remember { mutableStateOf(repository.readCode(currentProject)) }
+    var showProjects by remember { mutableStateOf(false) }
+    var showNewProject by remember { mutableStateOf(false) }
+    var newProjectName by remember { mutableStateOf("") }
+    var newProjectLanguage by remember { mutableStateOf("Python") }
+    var savedMessage by remember { mutableStateOf("Cambios pendientes") }
 
     MaterialTheme(
         colorScheme = darkColorScheme(
@@ -62,6 +70,11 @@ fun AndroidWindowsStudioApp() {
                         Column {
                             Text("ANDROID WINDOWS", fontSize = 12.sp, color = Accent, fontWeight = FontWeight.Bold)
                             Text("STUDIO", fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
+                        }
+                    },
+                    actions = {
+                        IconButton(onClick = { showProjects = true }) {
+                            Icon(Icons.Default.FolderOpen, contentDescription = "Proyectos", tint = Accent)
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = AppBg)
@@ -96,20 +109,28 @@ fun AndroidWindowsStudioApp() {
             ) {
                 Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("ESPACIO DE TRABAJO", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        OutlinedTextField(
-                            value = projectName,
-                            onValueChange = { projectName = it },
-                            label = { Text("Nombre del proyecto") },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                        Text("PROYECTO ACTUAL", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(currentProject.name, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Surface(color = Accent.copy(alpha = .14f), shape = RoundedCornerShape(8.dp)) {
-                                Text("PYTHON", color = Accent, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Text(currentProject.language.uppercase(), color = Accent, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             }
                             Spacer(Modifier.width(8.dp))
-                            Text("Proyecto de ejemplo · .py", color = Muted, fontSize = 12.sp)
+                            Text(currentProject.fileName, color = Muted, fontSize = 12.sp)
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(savedMessage, color = Muted, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                            Button(
+                                onClick = {
+                                    repository.saveCode(currentProject, code)
+                                    savedMessage = "Guardado correctamente"
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = AppBg)
+                            ) {
+                                Icon(Icons.Default.Save, contentDescription = null)
+                                Spacer(Modifier.width(6.dp))
+                                Text("Guardar")
+                            }
                         }
                     }
                 }
@@ -124,13 +145,13 @@ fun AndroidWindowsStudioApp() {
                                     Text("  ●", color = Color(0xFFFFC857))
                                     Text("  ●", color = Accent)
                                     Spacer(Modifier.weight(1f))
-                                    Text("main.py", color = Muted, fontSize = 12.sp)
+                                    Text(currentProject.fileName, color = Muted, fontSize = 12.sp)
                                 }
                                 Spacer(Modifier.height(10.dp))
                                 OutlinedTextField(
                                     value = code,
-                                    onValueChange = { code = it },
-                                    modifier = Modifier.fillMaxWidth().heightIn(min = 190.dp),
+                                    onValueChange = { code = it; savedMessage = "Cambios pendientes" },
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 220.dp),
                                     textStyle = LocalTextStyle.current.copy(fontFamily = FontFamily.Monospace, fontSize = 13.sp, color = Color(0xFFD8E4FF)),
                                     colors = OutlinedTextFieldDefaults.colors(
                                         focusedBorderColor = Accent,
@@ -142,11 +163,11 @@ fun AndroidWindowsStudioApp() {
                             }
                         }
                         Button(
-                            onClick = { selectedTab = "Consola" },
+                            onClick = { repository.saveCode(currentProject, code); savedMessage = "Guardado correctamente"; selectedTab = "Consola" },
                             modifier = Modifier.fillMaxWidth(),
                             colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = AppBg)
-                        ) { Icon(Icons.Default.Terminal, contentDescription = null); Spacer(Modifier.width(8.dp)); Text("Ver consola", fontWeight = FontWeight.Bold) }
-                        Text("El editor inicial ya está listo. La ejecución real de código y la compilación de EXE se incorporarán en próximas etapas.", color = Muted, fontSize = 12.sp)
+                        ) { Icon(Icons.Default.Terminal, contentDescription = null); Spacer(Modifier.width(8.dp)); Text("Guardar y ver consola", fontWeight = FontWeight.Bold) }
+                        Text("Tus proyectos y archivos se guardan en el almacenamiento privado de la app. La ejecución y compilación EXE se añadirán después.", color = Muted, fontSize = 12.sp)
                     }
                     "Consola" -> {
                         Text("CONSOLA", color = Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -154,8 +175,8 @@ fun AndroidWindowsStudioApp() {
                             Column(Modifier.fillMaxWidth().padding(16.dp)) {
                                 Text("Android Windows Studio · Terminal", color = Accent, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
                                 Spacer(Modifier.height(12.dp))
-                                Text("La consola de ejecución estará disponible cuando integremos el motor de código.", color = Color(0xFFD8E4FF), fontFamily = FontFamily.Monospace, fontSize = 13.sp)
-                                Text("\n> En espera...", color = Muted, fontFamily = FontFamily.Monospace, fontSize = 13.sp)
+                                Text("El archivo ${currentProject.fileName} está guardado en el proyecto.", color = Color(0xFFD8E4FF), fontFamily = FontFamily.Monospace, fontSize = 13.sp)
+                                Text("\n> La ejecución de código todavía no está conectada.", color = Muted, fontFamily = FontFamily.Monospace, fontSize = 13.sp)
                             }
                         }
                     }
@@ -172,8 +193,86 @@ fun AndroidWindowsStudioApp() {
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                Text("VERSIÓN 0.1.0 · BASE NATIVA ANDROID", color = Muted, fontSize = 10.sp)
+                Text("VERSIÓN 0.2.0 · GESTOR LOCAL DE PROYECTOS", color = Muted, fontSize = 10.sp)
             }
+        }
+
+        if (showProjects) {
+            AlertDialog(
+                onDismissRequest = { showProjects = false },
+                title = { Text("Mis proyectos") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        projects.forEach { project ->
+                            OutlinedButton(
+                                onClick = {
+                                    repository.saveCode(currentProject, code)
+                                    currentProject = project
+                                    code = repository.readCode(project)
+                                    savedMessage = "Proyecto abierto"
+                                    showProjects = false
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(Modifier.fillMaxWidth()) {
+                                    Text(project.name, fontWeight = FontWeight.Bold)
+                                    Text("${project.language} · ${project.fileName}", color = Muted, fontSize = 11.sp)
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showProjects = false; showNewProject = true }) { Text("Nuevo proyecto", color = Accent) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showProjects = false }) { Text("Cerrar") }
+                }
+            )
+        }
+
+        if (showNewProject) {
+            AlertDialog(
+                onDismissRequest = { showNewProject = false },
+                title = { Text("Crear proyecto") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        OutlinedTextField(
+                            value = newProjectName,
+                            onValueChange = { newProjectName = it },
+                            label = { Text("Nombre del proyecto") },
+                            singleLine = true
+                        )
+                        Text("Lenguaje", color = Muted, fontSize = 12.sp)
+                        listOf("Python", "C++", "C#", "Java").forEach { language ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                RadioButton(
+                                    selected = newProjectLanguage == language,
+                                    onClick = { newProjectLanguage = language },
+                                    colors = RadioButtonDefaults.colors(selectedColor = Accent)
+                                )
+                                Text(language)
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val project = repository.createProject(newProjectName, newProjectLanguage)
+                        projects = repository.listProjects()
+                        repository.saveCode(currentProject, code)
+                        currentProject = project
+                        code = repository.readCode(project)
+                        savedMessage = "Proyecto creado"
+                        newProjectName = ""
+                        newProjectLanguage = "Python"
+                        showNewProject = false
+                    }) { Text("Crear", color = Accent) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showNewProject = false }) { Text("Cancelar") }
+                }
+            )
         }
     }
 }
