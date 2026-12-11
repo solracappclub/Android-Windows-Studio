@@ -52,6 +52,10 @@ fun AndroidWindowsStudioApp(repository: ProjectRepository) {
     var selectedFileName by remember { mutableStateOf(currentProject.fileName) }
     var showFiles by remember { mutableStateOf(false) }
     var newFileName by remember { mutableStateOf("") }
+    var newFolderName by remember { mutableStateOf("") }
+    var showRenameFile by remember { mutableStateOf(false) }
+    var renameOldName by remember { mutableStateOf("") }
+    var renameNewName by remember { mutableStateOf("") }
     var showProjects by remember { mutableStateOf(false) }
     var showNewProject by remember { mutableStateOf(false) }
     var newProjectName by remember { mutableStateOf("") }
@@ -224,7 +228,7 @@ fun AndroidWindowsStudioApp(repository: ProjectRepository) {
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                Text("VERSIÓN 0.5.0 · EDITOR MULTIARCHIVO", color = Muted, fontSize = 10.sp)
+                Text("VERSIÓN 0.6.0 · CARPETAS Y ARCHIVOS", color = Muted, fontSize = 10.sp)
             }
         }
 
@@ -256,6 +260,11 @@ fun AndroidWindowsStudioApp(repository: ProjectRepository) {
                                 }
                                 if (fileName != currentProject.fileName) {
                                     TextButton(onClick = {
+                                        renameOldName = fileName
+                                        renameNewName = fileName
+                                        showRenameFile = true
+                                    }) { Text("Renombrar", color = Accent, fontSize = 10.sp) }
+                                    TextButton(onClick = {
                                         if (repository.deleteFile(currentProject, fileName)) {
                                             if (selectedFileName == fileName) {
                                                 selectedFileName = currentProject.fileName
@@ -265,7 +274,7 @@ fun AndroidWindowsStudioApp(repository: ProjectRepository) {
                                         } else {
                                             savedMessage = "No se pudo eliminar"
                                         }
-                                    }) { Text("Eliminar", color = Color(0xFFFF8080), fontSize = 11.sp) }
+                                    }) { Text("Eliminar", color = Color(0xFFFF8080), fontSize = 10.sp) }
                                 }
                             }
                         }
@@ -277,7 +286,22 @@ fun AndroidWindowsStudioApp(repository: ProjectRepository) {
                             placeholder = { Text("ejemplo.py") },
                             singleLine = true
                         )
-                        Text("Usa letras, números, punto, guion o guion bajo. Solo se admiten archivos en la carpeta raíz por ahora.", color = Muted, fontSize = 11.sp)
+                        Text("Puedes usar rutas relativas como src/main.py o assets/config.txt.", color = Muted, fontSize = 11.sp)
+                        OutlinedTextField(
+                            value = newFolderName,
+                            onValueChange = { newFolderName = it },
+                            label = { Text("Nueva carpeta") },
+                            placeholder = { Text("src/utils") },
+                            singleLine = true
+                        )
+                        TextButton(onClick = {
+                            if (repository.createFolder(currentProject, newFolderName.trim())) {
+                                savedMessage = "Carpeta creada"
+                                newFolderName = ""
+                            } else {
+                                savedMessage = "Ruta inválida o carpeta existente"
+                            }
+                        }) { Text("Crear carpeta", color = Accent) }
                     }
                 },
                 confirmButton = {
@@ -297,6 +321,45 @@ fun AndroidWindowsStudioApp(repository: ProjectRepository) {
                 },
                 dismissButton = {
                     TextButton(onClick = { showFiles = false }) { Text("Cerrar") }
+                }
+            )
+        }
+
+
+        if (showRenameFile) {
+            AlertDialog(
+                onDismissRequest = { showRenameFile = false },
+                title = { Text("Renombrar o mover archivo") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Ruta actual: $renameOldName", color = Muted, fontSize = 12.sp)
+                        OutlinedTextField(
+                            value = renameNewName,
+                            onValueChange = { renameNewName = it },
+                            label = { Text("Nueva ruta") },
+                            placeholder = { Text("src/nuevo_nombre.py") },
+                            singleLine = true
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        if (repository.renameFile(currentProject, renameOldName, renameNewName.trim())) {
+                            if (selectedFileName == renameOldName) {
+                                repository.saveFile(currentProject, selectedFileName, code)
+                                selectedFileName = renameNewName.trim()
+                                code = repository.readFile(currentProject, selectedFileName)
+                            }
+                            savedMessage = "Archivo renombrado"
+                            showRenameFile = false
+                            showFiles = false
+                        } else {
+                            savedMessage = "No se pudo renombrar: revisa la ruta"
+                        }
+                    }) { Text("Guardar", color = Accent) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showRenameFile = false }) { Text("Cancelar") }
                 }
             )
         }
