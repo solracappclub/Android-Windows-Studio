@@ -36,7 +36,7 @@ private data class EngineStatus(
 fun EngineManagerPanel() {
     val engines = listOf(
         EngineStatus("Python", "Motor local Chaquopy · funciona sin Internet", "Disponible", true),
-        EngineStatus("Java", "BeanShell 2.1.1 · intérprete de scripts Java offline", "Integración inicial", true),
+        EngineStatus("Java", "BeanShell 2.1.1 · intérprete de scripts Java offline", "Pendiente de prueba", false),
         EngineStatus("C++", "Compilador y entorno local compatibles con Android", "En preparación", false),
         EngineStatus("C#", "Runtime y compilador local; requiere evaluación", "En evaluación", false),
         EngineStatus("Windows EXE", "Compilación en servidor Windows cuando haya Internet", "Remoto pendiente", false)
