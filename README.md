@@ -1,28 +1,37 @@
 # Android Windows Studio
 
-Aplicación Android nativa para escribir y organizar proyectos de software orientados a Windows desde un teléfono Android.
+Aplicación Android nativa para crear y editar proyectos de software orientados a Windows desde un teléfono Android.
 
 - **Paquete:** `com.solrac.windows.studio`
 - **Tecnología:** Kotlin, Jetpack Compose y Gradle.
-- **Versión inicial:** 0.1.0
+- **Versión de desarrollo:** 0.2.0
 
 ## Objetivo
 
-Permitir crear proyectos de consola y aplicaciones con interfaz gráfica para Windows, editar código desde Android y, en una etapa posterior, compilar artefactos `.exe` mediante un entorno de compilación Windows remoto.
+Permitir crear proyectos de consola y aplicaciones con interfaz gráfica para Windows, editar código desde Android y, en una etapa posterior, compilar archivos `.exe` mediante un entorno Windows remoto.
 
-## Estado actual
+## Funciones implementadas
 
-Esta primera base incluye:
-- Proyecto Android nativo con Kotlin y Jetpack Compose.
-- Pantalla inicial con editor de texto de ejemplo.
-- Secciones de editor, consola y compilación Windows.
-- Estructura preparada para agregar almacenamiento de proyectos y motores de ejecución.
+- Interfaz Android nativa con secciones Editor, Consola y Windows.
+- Gestor local para crear y abrir proyectos.
+- Plantillas iniciales para Python, C++, C# y Java.
+- Edición de código y guardado manual del archivo del proyecto.
+- Almacenamiento privado de la app, sin solicitar permisos generales de archivos.
 
-**Importante:** el editor visual está implementado como primera interfaz. La ejecución real del código, la gestión de archivos y la generación de EXE todavía no están implementadas.
+## Almacenamiento
+
+Los proyectos se guardan dentro del directorio privado de la aplicación, en `files/studio_projects`. Actualmente no se exportan automáticamente a una carpeta pública del teléfono. Si se desinstala la app, Android puede eliminar estos datos; conviene añadir exportación/copia de seguridad en una siguiente etapa.
+
+## Pendiente
+
+- Probar la compilación Android con Gradle y generar un APK instalable.
+- Añadir exportación e importación de proyectos mediante el selector de carpetas de Android.
+- Conectar motores de ejecución para los lenguajes soportados.
+- Implementar compilación Windows remota y descarga del archivo `.exe`.
 
 ## Requisitos de compilación
 
 - Android Studio
 - JDK 17
 - Android SDK 35
-- Gradle 8.9 o compatible con Android Gradle Plugin 8.7.3
+- Android Gradle Plugin 8.7.3
