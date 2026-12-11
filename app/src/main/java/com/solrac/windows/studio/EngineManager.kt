@@ -39,7 +39,7 @@ fun EngineManagerPanel() {
         EngineStatus("Java", "BeanShell 2.1.1 · intérprete de scripts Java offline", "Pendiente de prueba", false),
         EngineStatus("C++", "Compilador y entorno local compatibles con Android", "En preparación", false),
         EngineStatus("C#", "Runtime y compilador local; requiere evaluación", "En evaluación", false),
-        EngineStatus("Windows EXE", "Compilación en servidor Windows cuando haya Internet", "Remoto pendiente", false)
+        EngineStatus("Windows EXE", "Cola local de proyectos lista; falta conectar el trabajador Windows", "Preparación disponible", false)
     )
 
     Card(
@@ -51,7 +51,7 @@ fun EngineManagerPanel() {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text("ADMINISTRADOR DE MOTORES", color = Color(0xFF62D6C7), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-            Text("El instalador seguro ya prepara descargas HTTPS, verifica SHA-256 y extrae paquetes en el almacenamiento privado. Java ya cuenta con un intérprete de scripting integrado. No es un compilador Java completo; los demás motores siguen en preparación.", color = Color(0xFF9AA8C2), fontSize = 12.sp)
+            Text("La cola de compilación ya guarda una copia ZIP de cada proyecto en el teléfono para enviarla después. La generación del ejecutable aún requiere conectar un trabajador Windows remoto. Java usa un intérprete de scripts, no un compilador Java completo.", color = Color(0xFF9AA8C2), fontSize = 12.sp)
             engines.forEachIndexed { index, engine ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -74,7 +74,7 @@ fun EngineManagerPanel() {
                 }
             }
             Text(
-                "Java usa BeanShell 2.1.1 (Apache 2.0): ejecuta scripts Java compatibles sin Internet, pero no genera .class ni .exe y no admite todas las funciones de Java/ART. No es un entorno aislado; ejecuta solo código de confianza. La compatibilidad final debe verificarse compilando e instalando en dispositivos API 26+",
+                "Perfiles previstos: Python con PyInstaller, C++ con MinGW, C# con .NET y Java con JAR inicialmente. La conversión de Java a EXE y los instaladores quedan para etapas posteriores. Java usa BeanShell 2.1.1 (Apache 2.0): ejecuta scripts compatibles, pero no genera .class ni .exe. No es un entorno aislado; ejecuta solo código de confianza. La compatibilidad final debe verificarse compilando e instalando en dispositivos API 26+",
                 color = Color(0xFF9AA8C2),
                 fontSize = 11.sp
             )
