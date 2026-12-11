@@ -41,12 +41,6 @@ class MainActivity : ComponentActivity() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AndroidWindowsStudioApp(repository: ProjectRepository) {
-    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
-        if (uri != null) {
-            val exported = repository.exportProject(uri, currentProject, code)
-            savedMessage = if (exported) "Proyecto exportado correctamente" else "No se pudo exportar el proyecto"
-        }
-    }
     var selectedTab by remember { mutableStateOf("Editor") }
     var projects by remember { mutableStateOf(repository.listProjects()) }
     if (projects.isEmpty()) {
@@ -60,6 +54,12 @@ fun AndroidWindowsStudioApp(repository: ProjectRepository) {
     var newProjectName by remember { mutableStateOf("") }
     var newProjectLanguage by remember { mutableStateOf("Python") }
     var savedMessage by remember { mutableStateOf("Cambios pendientes") }
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        if (uri != null) {
+            val exported = repository.exportProject(uri, currentProject, code)
+            savedMessage = if (exported) "Proyecto exportado correctamente" else "No se pudo exportar el proyecto"
+        }
+    }
 
     MaterialTheme(
         colorScheme = darkColorScheme(
