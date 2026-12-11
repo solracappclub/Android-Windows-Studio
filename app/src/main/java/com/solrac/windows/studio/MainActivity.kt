@@ -59,7 +59,8 @@ fun AndroidWindowsStudioApp(repository: ProjectRepository) {
     var savedMessage by remember { mutableStateOf("Cambios pendientes") }
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         if (uri != null) {
-            val exported = repository.exportProject(uri, currentProject, code)
+            repository.saveFile(currentProject, selectedFileName, code)
+            val exported = repository.exportProject(uri, currentProject, selectedFileName, code)
             savedMessage = if (exported) "Proyecto exportado correctamente" else "No se pudo exportar el proyecto"
         }
     }
@@ -223,7 +224,7 @@ fun AndroidWindowsStudioApp(repository: ProjectRepository) {
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                Text("VERSIÓN 0.4.0 · PROYECTOS IMPORTABLES Y EXPORTABLES", color = Muted, fontSize = 10.sp)
+                Text("VERSIÓN 0.5.0 · EDITOR MULTIARCHIVO", color = Muted, fontSize = 10.sp)
             }
         }
 
