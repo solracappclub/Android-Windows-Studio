@@ -133,6 +133,72 @@ class ProjectRepository(context: Context) {
         }
     }
 
+    // Gestor de archivos de nivel raíz. Los nombres se validan antes de tocar el disco.
+    fun listFiles(project: StudioProject): List<String> {
+        val folder = projectFolder(project) ?: return emptyList()
+        return folder.listFiles()
+            ?.filter { it.isFile && isSafeFileName(it.name) && it.name != "project.json" }
+            ?.map { it.name }
+            ?.sortedWith(compareBy<String> { it != project.fileName }.thenBy { it.lowercase() })
+            ?: emptyList()
+    }
+
+    fun readFile(project: StudioProject, fileName: String): String {
+        val file = projectFile(project, fileName) ?: return ""
+        return if (file.isFile && file.length() <= 2L * 1024 * 1024) file.readText() else ""
+    }
+
+    fun saveFile(project: StudioProject, fileName: String, content: String): Boolean {
+        val file = projectFile(project, fileName) ?: return false
+        if (content.toByteArray(Charsets.UTF_8).size > 2 * 1024 * 1024) return false
+        return try {
+            file.parentFile?.mkdirs()
+            file.writeText(content)
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    fun createFile(project: StudioProject, fileName: String): Boolean {
+        val file = projectFile(project, fileName) ?: return false
+        return try {
+            file.parentFile?.mkdirs()
+            if (file.exists()) false else file.createNewFile()
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    fun deleteFile(project: StudioProject, fileName: String): Boolean {
+        if (fileName == project.fileName) return false
+        val file = projectFile(project, fileName) ?: return false
+        return try { file.isFile && file.delete() } catch (_: Exception) { false }
+    }
+
+    fun renameFile(project: StudioProject, oldName: String, newName: String): Boolean {
+        if (oldName == project.fileName) return false
+        val source = projectFile(project, oldName) ?: return false
+        val target = projectFile(project, newName) ?: return false
+        return try { source.isFile && !target.exists() && source.renameTo(target) } catch (_: Exception) { false }
+    }
+
+    private fun projectFolder(project: StudioProject): File? {
+        if (!project.id.matches(Regex("[A-Za-z0-9_-]{1,80}"))) return null
+        val folder = File(root, project.id).canonicalFile
+        return if (folder.parentFile == root.canonicalFile) folder else null
+    }
+
+    private fun projectFile(project: StudioProject, fileName: String): File? {
+        if (!isSafeFileName(fileName)) return null
+        val folder = projectFolder(project) ?: return null
+        val file = File(folder, fileName).canonicalFile
+        return if (file.parentFile == folder.canonicalFile) file else null
+    }
+
+    private fun isSafeFileName(name: String): Boolean =
+        name.matches(Regex("[A-Za-z0-9_.-]{1,80}")) && name != "." && name != ".."
+
     private fun saveIndex(projects: List<StudioProject>) {
         val array = JSONArray()
         projects.forEach { project ->
