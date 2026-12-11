@@ -14,8 +14,8 @@ android {
         minSdk = 26
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
         targetSdk = 35
-        versionCode = 10
-        versionName = "0.10.1"
+        versionCode = 11
+        versionName = "0.10.2"
     }
 
     buildFeatures {
@@ -46,5 +46,6 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.6")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    implementation("io.github.beanshell:bsh:2.1.1")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
