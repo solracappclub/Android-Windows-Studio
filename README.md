@@ -4,7 +4,7 @@ Aplicación Android nativa para crear y editar proyectos de software orientados 
 
 - **Paquete:** `com.solrac.windows.studio`
 - **Tecnología:** Kotlin, Jetpack Compose y Gradle.
-- **Versión de desarrollo:** 0.10.0
+- **Versión de desarrollo:** 0.10.1
 
 ## Objetivo
 
@@ -26,6 +26,10 @@ Permitir crear proyectos de consola y aplicaciones con interfaz gráfica para Wi
 - Flujo de GitHub Actions para compilar el APK de depuración y publicarlo como artefacto.
 - Almacenamiento privado de la app, sin solicitar permisos generales de archivos.
 
+## Evaluación del motor Java
+
+BeanShell es un intérprete de código Java/scripting, no un compilador que genere `.class` o `.exe`. Se identificó una variante orientada a Android (`io.github.copylibs:beanshell-android:3.0.0.beta2`, Apache 2.0) que incluye soporte auxiliar de DEX. Se mantiene como candidato y no se agrega aún como dependencia: el proyecto de ejemplo consultado declara `minSdk 28`, mientras esta app soporta API 26, y sus pruebas instrumentadas publicadas no demuestran por sí solas la ejecución de scripts en este proyecto. También hay que revisar restricciones de seguridad y ejecución sin aislamiento.
+
 ## Almacenamiento
 
 Los proyectos se guardan dentro del directorio privado de la aplicación, en `files/studio_projects`. Los proyectos permanecen en el almacenamiento privado de la app. Usa la exportación ZIP para conservar una copia fuera de la aplicación.
@@ -35,7 +39,8 @@ Los proyectos se guardan dentro del directorio privado de la aplicación, en `fi
 - Ejecutar el flujo de compilación Android y validar el APK generado.
 - Añadir operaciones para renombrar y eliminar carpetas.
 - Publicar paquetes de motores con URL oficial, SHA-256, licencias y compatibilidad verificadas; conectar el catálogo con el instalador.
-- Añadir ejecución offline para Java y C++; evaluar la viabilidad de C# en Android.
+- Java offline: evaluar BeanShell-Android como intérprete (no compilador completo); faltan pruebas reales de ejecución, compatibilidad con API 26, captura de salida y límites de recursos. Referencias: https://github.com/CopyLibs/BeanShell-Android y https://central.sonatype.com/artifact/io.github.copylibs/beanshell-android/3.0.0.beta2.
+- Añadir ejecución offline para C++; evaluar la viabilidad de C# en Android.
 - Mejorar el aislamiento y control de recursos de los programas ejecutados.
 - Implementar compilación Windows remota y descarga del archivo `.exe`.
 - Añadir cola local para trabajos remotos pendientes cuando no haya conexión.
