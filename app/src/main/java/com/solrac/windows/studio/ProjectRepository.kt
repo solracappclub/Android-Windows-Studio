@@ -5,6 +5,7 @@ import android.net.Uri
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.io.ByteArrayOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
@@ -109,10 +110,18 @@ class ProjectRepository(context: Context) {
                         val entryName = entry.name
                         if (!entry.isDirectory && !entryName.contains("/") && !entryName.contains("\\") &&
                             (entryName == "project.json" || entryName.matches(Regex("[A-Za-z0-9_.-]{1,80}")))) {
-                            val bytes = zip.readBytes()
-                            totalBytes += bytes.size
-                            if (bytes.size > 2 * 1024 * 1024 || totalBytes > 5 * 1024 * 1024) return null
-                            entries[entryName] = bytes
+                            val buffer = ByteArray(8192)
+                            val output = ByteArrayOutputStream()
+                            var entryBytes = 0
+                            while (true) {
+                                val count = zip.read(buffer)
+                                if (count == -1) break
+                                entryBytes += count
+                                totalBytes += count
+                                if (entryBytes > 2 * 1024 * 1024 || totalBytes > 5 * 1024 * 1024) return null
+                                output.write(buffer, 0, count)
+                            }
+                            entries[entryName] = output.toByteArray()
                         }
                         zip.closeEntry()
                         entry = zip.nextEntry
