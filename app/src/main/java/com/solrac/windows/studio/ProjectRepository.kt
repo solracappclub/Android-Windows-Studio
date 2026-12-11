@@ -109,6 +109,7 @@ class ProjectRepository(context: Context) {
                     while (entry != null) {
                         val entryName = entry.name
                         if (!entry.isDirectory && (entryName == "project.json" || isSafeRelativePath(entryName))) {
+                            if (entries.size >= 101 || entries.containsKey(entryName)) return null
                             val buffer = ByteArray(8192)
                             val output = ByteArrayOutputStream()
                             var entryBytes = 0
