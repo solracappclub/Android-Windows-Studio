@@ -51,6 +51,7 @@ fun AndroidWindowsStudioApp(repository: ProjectRepository) {
     var code by remember { mutableStateOf(repository.readCode(currentProject)) }
     var selectedFileName by remember { mutableStateOf(currentProject.fileName) }
     var showFiles by remember { mutableStateOf(false) }
+    var currentBrowseFolder by remember { mutableStateOf("") }
     var newFileName by remember { mutableStateOf("") }
     var newFolderName by remember { mutableStateOf("") }
     var showRenameFile by remember { mutableStateOf(false) }
@@ -151,7 +152,7 @@ fun AndroidWindowsStudioApp(repository: ProjectRepository) {
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(savedMessage, color = Muted, fontSize = 11.sp, modifier = Modifier.weight(1f))
-                            TextButton(onClick = { showFiles = true }) { Text("Archivos", color = Accent, fontSize = 12.sp) }
+                            TextButton(onClick = { currentBrowseFolder = ""; showFiles = true }) { Text("Archivos", color = Accent, fontSize = 12.sp) }
                             TextButton(onClick = { exportLauncher.launch("${currentProject.name}.zip") }) {
                                 Text("Exportar ZIP", color = Accent, fontSize = 12.sp)
                             }
@@ -228,13 +229,14 @@ fun AndroidWindowsStudioApp(repository: ProjectRepository) {
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                Text("VERSIÓN 0.6.0 · CARPETAS Y ARCHIVOS", color = Muted, fontSize = 10.sp)
+                Text("VERSIÓN 0.7.0 · EXPLORADOR DE CARPETAS", color = Muted, fontSize = 10.sp)
             }
         }
 
 
         if (showFiles) {
-            val projectFiles = repository.listFiles(currentProject)
+            val projectFolders = repository.listDirectories(currentProject, currentBrowseFolder)
+            val projectFiles = repository.listFilesInDirectory(currentProject, currentBrowseFolder)
             AlertDialog(
                 onDismissRequest = { showFiles = false },
                 title = { Text("Archivos del proyecto") },
@@ -244,40 +246,45 @@ fun AndroidWindowsStudioApp(repository: ProjectRepository) {
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text("Archivo abierto: $selectedFileName", color = Accent, fontSize = 12.sp)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (currentBrowseFolder.isNotEmpty()) {
+                                TextButton(onClick = { currentBrowseFolder = currentBrowseFolder.substringBeforeLast("/", "") }) { Text("← Atrás", color = Accent) }
+                            }
+                            Text(if (currentBrowseFolder.isBlank()) "Carpeta raíz" else "📁 $currentBrowseFolder", color = Muted, fontSize = 12.sp)
+                        }
+                        projectFolders.forEach { folderName ->
+                            OutlinedButton(onClick = { currentBrowseFolder = folderName }, modifier = Modifier.fillMaxWidth()) {
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Text("📁", fontSize = 16.sp)
+                                    Spacer(Modifier.width(10.dp))
+                                    Text(folderName.substringAfterLast("/"), color = Color.White, modifier = Modifier.weight(1f))
+                                    Text("Abrir  ›", color = Accent, fontSize = 11.sp)
+                                }
+                            }
+                        }
                         projectFiles.forEach { fileName ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                TextButton(
-                                    onClick = {
-                                        repository.saveFile(currentProject, selectedFileName, code)
-                                        selectedFileName = fileName
-                                        code = repository.readFile(currentProject, fileName)
-                                        savedMessage = "Archivo abierto"
-                                        showFiles = false
-                                    },
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Text(fileName, color = if (fileName == selectedFileName) Accent else Color.White)
+                                TextButton(onClick = {
+                                    repository.saveFile(currentProject, selectedFileName, code)
+                                    selectedFileName = fileName
+                                    code = repository.readFile(currentProject, fileName)
+                                    savedMessage = "Archivo abierto"
+                                    showFiles = false
+                                }, modifier = Modifier.weight(1f)) {
+                                    Text("📄 ${fileName.substringAfterLast("/")}", color = if (fileName == selectedFileName) Accent else Color.White)
                                 }
                                 if (fileName != currentProject.fileName) {
-                                    TextButton(onClick = {
-                                        renameOldName = fileName
-                                        renameNewName = fileName
-                                        showRenameFile = true
-                                    }) { Text("Renombrar", color = Accent, fontSize = 10.sp) }
+                                    TextButton(onClick = { renameOldName = fileName; renameNewName = fileName; showRenameFile = true }) { Text("Renombrar", color = Accent, fontSize = 10.sp) }
                                     TextButton(onClick = {
                                         if (repository.deleteFile(currentProject, fileName)) {
-                                            if (selectedFileName == fileName) {
-                                                selectedFileName = currentProject.fileName
-                                                code = repository.readFile(currentProject, selectedFileName)
-                                            }
+                                            if (selectedFileName == fileName) { selectedFileName = currentProject.fileName; code = repository.readFile(currentProject, selectedFileName) }
                                             savedMessage = "Archivo eliminado"
-                                        } else {
-                                            savedMessage = "No se pudo eliminar"
-                                        }
+                                        } else savedMessage = "No se pudo eliminar"
                                     }) { Text("Eliminar", color = Color(0xFFFF8080), fontSize = 10.sp) }
                                 }
                             }
                         }
+                        if (projectFolders.isEmpty() && projectFiles.isEmpty()) Text("Esta carpeta está vacía.", color = Muted, fontSize = 12.sp)
                         Divider(color = Muted.copy(alpha = 0.25f))
                         OutlinedTextField(
                             value = newFileName,
@@ -286,7 +293,7 @@ fun AndroidWindowsStudioApp(repository: ProjectRepository) {
                             placeholder = { Text("ejemplo.py") },
                             singleLine = true
                         )
-                        Text("Puedes usar rutas relativas como src/main.py o assets/config.txt.", color = Muted, fontSize = 11.sp)
+                        Text("Se crearán dentro de la carpeta actual. También puedes escribir rutas como utils/tools.", color = Muted, fontSize = 11.sp)
                         OutlinedTextField(
                             value = newFolderName,
                             onValueChange = { newFolderName = it },
@@ -295,7 +302,8 @@ fun AndroidWindowsStudioApp(repository: ProjectRepository) {
                             singleLine = true
                         )
                         TextButton(onClick = {
-                            if (repository.createFolder(currentProject, newFolderName.trim())) {
+                            val folderPath = listOf(currentBrowseFolder, newFolderName.trim()).filter { it.isNotBlank() }.joinToString("/")
+                            if (repository.createFolder(currentProject, folderPath)) {
                                 savedMessage = "Carpeta creada"
                                 newFolderName = ""
                             } else {
@@ -307,9 +315,10 @@ fun AndroidWindowsStudioApp(repository: ProjectRepository) {
                 confirmButton = {
                     TextButton(onClick = {
                         val requestedName = newFileName.trim()
-                        if (repository.createFile(currentProject, requestedName)) {
+                        val filePath = listOf(currentBrowseFolder, requestedName).filter { it.isNotBlank() }.joinToString("/")
+                        if (repository.createFile(currentProject, filePath)) {
                             repository.saveFile(currentProject, selectedFileName, code)
-                            selectedFileName = requestedName
+                            selectedFileName = filePath
                             code = ""
                             newFileName = ""
                             savedMessage = "Archivo creado"
