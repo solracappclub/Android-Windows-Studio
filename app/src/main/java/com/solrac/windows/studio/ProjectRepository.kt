@@ -98,7 +98,7 @@ class ProjectRepository(context: Context) {
                     var entry = zip.nextEntry
                     while (entry != null) {
                         val entryName = entry.name
-                        if (!entry.isDirectory && !entryName.contains("/") && !entryName.contains("\\\\") &&
+                        if (!entry.isDirectory && !entryName.contains("/") && !entryName.contains("\\") &&
                             (entryName == "project.json" || entryName.matches(Regex("[A-Za-z0-9_.-]{1,80}")))) {
                             val bytes = zip.readBytes()
                             totalBytes += bytes.size
