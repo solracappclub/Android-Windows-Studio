@@ -49,6 +49,9 @@ fun AndroidWindowsStudioApp(repository: ProjectRepository) {
     }
     var currentProject by remember { mutableStateOf(projects.first()) }
     var code by remember { mutableStateOf(repository.readCode(currentProject)) }
+    var selectedFileName by remember { mutableStateOf(currentProject.fileName) }
+    var showFiles by remember { mutableStateOf(false) }
+    var newFileName by remember { mutableStateOf("") }
     var showProjects by remember { mutableStateOf(false) }
     var showNewProject by remember { mutableStateOf(false) }
     var newProjectName by remember { mutableStateOf("") }
@@ -64,10 +67,11 @@ fun AndroidWindowsStudioApp(repository: ProjectRepository) {
         if (uri != null) {
             val imported = repository.importProject(uri)
             if (imported != null) {
-                repository.saveCode(currentProject, code)
+                repository.saveFile(currentProject, selectedFileName, code)
                 projects = repository.listProjects()
                 currentProject = imported
-                code = repository.readCode(imported)
+                selectedFileName = imported.fileName
+                code = repository.readFile(imported, imported.fileName)
                 savedMessage = "Proyecto importado correctamente"
             } else {
                 savedMessage = "ZIP inválido o incompatible"
@@ -138,16 +142,17 @@ fun AndroidWindowsStudioApp(repository: ProjectRepository) {
                                 Text(currentProject.language.uppercase(), color = Accent, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             }
                             Spacer(Modifier.width(8.dp))
-                            Text(currentProject.fileName, color = Muted, fontSize = 12.sp)
+                            Text(selectedFileName, color = Muted, fontSize = 12.sp)
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(savedMessage, color = Muted, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                            TextButton(onClick = { showFiles = true }) { Text("Archivos", color = Accent, fontSize = 12.sp) }
                             TextButton(onClick = { exportLauncher.launch("${currentProject.name}.zip") }) {
                                 Text("Exportar ZIP", color = Accent, fontSize = 12.sp)
                             }
                             Button(
                                 onClick = {
-                                    repository.saveCode(currentProject, code)
+                                    repository.saveFile(currentProject, selectedFileName, code)
                                     savedMessage = "Guardado correctamente"
                                 },
                                 colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = AppBg)
@@ -170,7 +175,7 @@ fun AndroidWindowsStudioApp(repository: ProjectRepository) {
                                     Text("  ●", color = Color(0xFFFFC857))
                                     Text("  ●", color = Accent)
                                     Spacer(Modifier.weight(1f))
-                                    Text(currentProject.fileName, color = Muted, fontSize = 12.sp)
+                                    Text(selectedFileName, color = Muted, fontSize = 12.sp)
                                 }
                                 Spacer(Modifier.height(10.dp))
                                 OutlinedTextField(
@@ -188,7 +193,7 @@ fun AndroidWindowsStudioApp(repository: ProjectRepository) {
                             }
                         }
                         Button(
-                            onClick = { repository.saveCode(currentProject, code); savedMessage = "Guardado correctamente"; selectedTab = "Consola" },
+                            onClick = { repository.saveFile(currentProject, selectedFileName, code); savedMessage = "Guardado correctamente"; selectedTab = "Consola" },
                             modifier = Modifier.fillMaxWidth(),
                             colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = AppBg)
                         ) { Icon(Icons.Default.Terminal, contentDescription = null); Spacer(Modifier.width(8.dp)); Text("Guardar y ver consola", fontWeight = FontWeight.Bold) }
@@ -222,6 +227,79 @@ fun AndroidWindowsStudioApp(repository: ProjectRepository) {
             }
         }
 
+
+        if (showFiles) {
+            val projectFiles = repository.listFiles(currentProject)
+            AlertDialog(
+                onDismissRequest = { showFiles = false },
+                title = { Text("Archivos del proyecto") },
+                text = {
+                    Column(
+                        modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text("Archivo abierto: $selectedFileName", color = Accent, fontSize = 12.sp)
+                        projectFiles.forEach { fileName ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                TextButton(
+                                    onClick = {
+                                        repository.saveFile(currentProject, selectedFileName, code)
+                                        selectedFileName = fileName
+                                        code = repository.readFile(currentProject, fileName)
+                                        savedMessage = "Archivo abierto"
+                                        showFiles = false
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text(fileName, color = if (fileName == selectedFileName) Accent else Color.White)
+                                }
+                                if (fileName != currentProject.fileName) {
+                                    TextButton(onClick = {
+                                        if (repository.deleteFile(currentProject, fileName)) {
+                                            if (selectedFileName == fileName) {
+                                                selectedFileName = currentProject.fileName
+                                                code = repository.readFile(currentProject, selectedFileName)
+                                            }
+                                            savedMessage = "Archivo eliminado"
+                                        } else {
+                                            savedMessage = "No se pudo eliminar"
+                                        }
+                                    }) { Text("Eliminar", color = Color(0xFFFF8080), fontSize = 11.sp) }
+                                }
+                            }
+                        }
+                        Divider(color = Muted.copy(alpha = 0.25f))
+                        OutlinedTextField(
+                            value = newFileName,
+                            onValueChange = { newFileName = it },
+                            label = { Text("Nombre del nuevo archivo") },
+                            placeholder = { Text("ejemplo.py") },
+                            singleLine = true
+                        )
+                        Text("Usa letras, números, punto, guion o guion bajo. Solo se admiten archivos en la carpeta raíz por ahora.", color = Muted, fontSize = 11.sp)
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val requestedName = newFileName.trim()
+                        if (repository.createFile(currentProject, requestedName)) {
+                            repository.saveFile(currentProject, selectedFileName, code)
+                            selectedFileName = requestedName
+                            code = ""
+                            newFileName = ""
+                            savedMessage = "Archivo creado"
+                            showFiles = false
+                        } else {
+                            savedMessage = "Nombre inválido o el archivo ya existe"
+                        }
+                    }) { Text("Crear archivo", color = Accent) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showFiles = false }) { Text("Cerrar") }
+                }
+            )
+        }
+
         if (showProjects) {
             AlertDialog(
                 onDismissRequest = { showProjects = false },
@@ -235,9 +313,10 @@ fun AndroidWindowsStudioApp(repository: ProjectRepository) {
                         projects.forEach { project ->
                             OutlinedButton(
                                 onClick = {
-                                    repository.saveCode(currentProject, code)
+                                    repository.saveFile(currentProject, selectedFileName, code)
                                     currentProject = project
-                                    code = repository.readCode(project)
+                                    selectedFileName = project.fileName
+                                    code = repository.readFile(project, project.fileName)
                                     savedMessage = "Proyecto abierto"
                                     showProjects = false
                                 },
@@ -289,9 +368,10 @@ fun AndroidWindowsStudioApp(repository: ProjectRepository) {
                     TextButton(onClick = {
                         val project = repository.createProject(newProjectName, newProjectLanguage)
                         projects = repository.listProjects()
-                        repository.saveCode(currentProject, code)
+                        repository.saveFile(currentProject, selectedFileName, code)
                         currentProject = project
-                        code = repository.readCode(project)
+                        selectedFileName = project.fileName
+                        code = repository.readFile(project, project.fileName)
                         savedMessage = "Proyecto creado"
                         newProjectName = ""
                         newProjectLanguage = "Python"
