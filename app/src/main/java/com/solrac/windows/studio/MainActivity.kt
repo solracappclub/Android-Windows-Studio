@@ -218,7 +218,7 @@ fun AndroidWindowsStudioApp(repository: ProjectRepository) {
                         Button(
                             onClick = {
                                 if (currentProject.language !in listOf("Python", "Java")) {
-                                    consoleOutput = "La ejecución local está disponible primero para Python. ${currentProject.language} se conectará en una etapa posterior."
+                                    consoleOutput = "La ejecución local todavía no está disponible para ${currentProject.language}. Por ahora puedes ejecutar Python y scripts Java compatibles."
                                 } else if (code.length > 100_000) {
                                     consoleOutput = "El archivo supera el límite de 100 KB para esta primera versión del ejecutor."
                                 } else {
