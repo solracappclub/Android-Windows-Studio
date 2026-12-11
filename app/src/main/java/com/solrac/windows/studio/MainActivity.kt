@@ -210,7 +210,7 @@ fun AndroidWindowsStudioApp(repository: ProjectRepository) {
                             modifier = Modifier.fillMaxWidth(),
                             colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = AppBg)
                         ) { Icon(Icons.Default.Terminal, contentDescription = null); Spacer(Modifier.width(8.dp)); Text("Guardar y ver consola", fontWeight = FontWeight.Bold) }
-                        Text("Tus proyectos y archivos se guardan en el almacenamiento privado de la app. La consola puede ejecutar Python y scripts Java compatibles; C++, C# y la compilación EXE llegarán después.", color = Muted, fontSize = 12.sp)
+                        Text("Tus proyectos se guardan localmente. Puedes preparar solicitudes de compilación Windows desde la pestaña Windows; la ejecución local disponible sigue siendo Python y scripts Java compatibles.", color = Muted, fontSize = 12.sp)
                     }
                     "Consola" -> {
                         Text("CONSOLA DE EJECUCIÓN", color = Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
