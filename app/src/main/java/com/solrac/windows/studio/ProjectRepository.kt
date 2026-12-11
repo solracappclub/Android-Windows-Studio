@@ -216,7 +216,10 @@ class ProjectRepository(context: Context) {
         if (oldName == project.fileName) return false
         val source = projectFile(project, oldName) ?: return false
         val target = projectFile(project, newName) ?: return false
-        return try { source.isFile && !target.exists() && source.renameTo(target) } catch (_: Exception) { false }
+        return try {
+            target.parentFile?.mkdirs()
+            source.isFile && !target.exists() && source.renameTo(target)
+        } catch (_: Exception) { false }
     }
 
     private fun projectFolder(project: StudioProject): File? {
