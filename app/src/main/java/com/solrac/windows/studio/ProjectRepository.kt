@@ -174,6 +174,30 @@ class ProjectRepository(context: Context) {
             .toList()
     }
 
+    // Devuelve las subcarpetas directas de la ubicación abierta en el explorador.
+    fun listDirectories(project: StudioProject, relativePath: String = ""): List<String> {
+        val folder = (if (relativePath.isBlank()) projectFolder(project) else projectDirectory(project, relativePath)) ?: return emptyList()
+        if (!folder.isDirectory) return emptyList()
+        return folder.listFiles()
+            ?.filter { it.isDirectory && it.canonicalFile.parentFile == folder.canonicalFile }
+            ?.map { child -> if (relativePath.isBlank()) child.name else relativePath + "/" + child.name }
+            ?.filter { isSafeRelativePath(it) }
+            ?.sortedBy { it.substringAfterLast("/").lowercase() }
+            ?: emptyList()
+    }
+
+    // Devuelve solo los archivos de la carpeta abierta, no los de sus subcarpetas.
+    fun listFilesInDirectory(project: StudioProject, relativePath: String = ""): List<String> {
+        val folder = (if (relativePath.isBlank()) projectFolder(project) else projectDirectory(project, relativePath)) ?: return emptyList()
+        if (!folder.isDirectory) return emptyList()
+        return folder.listFiles()
+            ?.filter { it.isFile && it.canonicalFile.parentFile == folder.canonicalFile && it.name != "project.json" }
+            ?.map { file -> if (relativePath.isBlank()) file.name else relativePath + "/" + file.name }
+            ?.filter { isSafeRelativePath(it) }
+            ?.sortedWith(compareBy<String> { it != project.fileName }.thenBy { it.substringAfterLast("/").lowercase() })
+            ?: emptyList()
+    }
+
     fun createFolder(project: StudioProject, relativePath: String): Boolean {
         val folder = projectDirectory(project, relativePath) ?: return false
         return try { !folder.exists() && folder.mkdirs() } catch (_: Exception) { false }
